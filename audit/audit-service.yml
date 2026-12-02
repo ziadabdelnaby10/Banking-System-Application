@@ -1,0 +1,28 @@
+# AUDIT SERVICE CONFIGURATION
+server:
+  port: ${SERVER_PORT:9007}
+eureka:
+  instance:
+    prefer-ip-address: ${EUREKA_PREFER_IP:false}
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
+    instance-id: ${spring.application.name}:${spring.application.instance_id:${random.value}}
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka}
+spring:
+  kafka:
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      properties:
+        # Pick up topics created after startup within 30 seconds instead of the 5 minute default.
+        metadata.max.age.ms: 30000
+bank:
+  audit:
+    consumer:
+      enabled: ${AUDIT_CONSUMER_ENABLED:true}
+      group-id: audit-service
+      topics: bank.account.v1,bank.customer.v1,bank.approval.v1,bank.ledger.v1,bank.transaction.v1,bank.notification.v1
+logging:
+  level:
+    root: "DEBUG"
