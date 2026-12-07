@@ -28,6 +28,8 @@ spring:
       max-lifetime: 1200000
       connection-timeout: 20000
   flyway:
+    # migration-dev holds the sample branches (BR001, BR002); never enable it outside dev.
+    locations: classpath:db/migration,classpath:db/migration-dev
     baseline-on-migrate: true
     enabled: true
     baseline-description: "init"
@@ -72,6 +74,10 @@ logging:
   level:
     root: "INFO"
 bank:
+  outbox:
+    relay:
+      enabled: ${OUTBOX_RELAY_ENABLED:true}
+      topic: bank.customer.v1
   security:
     public-paths:
       - /actuator/health/**
