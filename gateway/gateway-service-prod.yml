@@ -7,13 +7,36 @@ spring:
     import: optional:file:.env[.properties]
   main:
     web-application-type: reactive
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
   cloud:
     gateway:
       server:
         webflux:
           # Local defaults; the Config Server may override or extend them per environment.
           # ROUTES = forwarding rules: "requests whose path matches X go to service Y".
+          default-filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@clientIpKeyResolver}"
+                redis-rate-limiter.replenishRate: ${GATEWAY_RATE_REPLENISH:50}
+                redis-rate-limiter.burstCapacity: ${GATEWAY_RATE_BURST:100}
+                redis-rate-limiter.requestedTokens: 1
           routes:
+            - id: identity-auth
+              uri: lb://identity-service
+              predicates:
+                - Path=/api/v1/auth/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authClientIpKeyResolver}"
+                    redis-rate-limiter.replenishRate: ${GATEWAY_AUTH_RATE_REPLENISH:2}
+                    redis-rate-limiter.burstCapacity: ${GATEWAY_AUTH_RATE_BURST:10}
+                    redis-rate-limiter.requestedTokens: 1
             - id: identity-service
               # lb:// = look the service up by name in Eureka (Discovery) and load-balance.
               uri: lb://identity-service
@@ -35,6 +58,18 @@ spring:
               uri: lb://transaction-service
               predicates:
                 - Path=/api/v1/transactions/**
+            - id: approval-service
+              uri: lb://approval-service
+              predicates:
+                - Path=/api/v1/approvals/**
+            - id: audit-service
+              uri: lb://audit-service
+              predicates:
+                - Path=/api/v1/audit/**
+            - id: notification-service
+              uri: lb://notification-service
+              predicates:
+                - Path=/api/v1/notifications/**,/api/v1/notification-templates/**
           # CORS = which websites (origins) a browser is allowed to call this API from.
           globalcors:
             cors-configurations:
