@@ -7,13 +7,38 @@ spring:
     import: optional:file:.env[.properties]
   main:
     web-application-type: reactive
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:banking_redis_password}
   cloud:
     gateway:
       server:
         webflux:
           # ROUTES: which URL goes to which service. "lb://name" = look the service up in Eureka.
           # To add a service: add its API route here, one docs route, and one springdoc.swagger-ui.urls entry below.
+          # RATE LIMITING (Redis token bucket, keyed by client IP). If Redis is unreachable the limiter fails open.
+          default-filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@clientIpKeyResolver}"
+                redis-rate-limiter.replenishRate: ${GATEWAY_RATE_REPLENISH:50}
+                redis-rate-limiter.burstCapacity: ${GATEWAY_RATE_BURST:100}
+                redis-rate-limiter.requestedTokens: 1
           routes:
+            # Stricter bucket for login/MFA/refresh to slow credential stuffing.
+            - id: identity-auth
+              uri: lb://identity-service
+              predicates:
+                - Path=/api/v1/auth/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authClientIpKeyResolver}"
+                    redis-rate-limiter.replenishRate: ${GATEWAY_AUTH_RATE_REPLENISH:2}
+                    redis-rate-limiter.burstCapacity: ${GATEWAY_AUTH_RATE_BURST:10}
+                    redis-rate-limiter.requestedTokens: 1
             - id: identity-api
               uri: lb://identity-service
               predicates:
@@ -35,7 +60,7 @@ spring:
                 - Path=/docs/customer/v3/api-docs/**
               filters:
                 - RewritePath=/docs/customer/(?<segment>.*), /$\{segment}
-                        - id: account-api
+            - id: account-api
               uri: lb://account-service
               predicates:
                 - Path=/api/v1/accounts/**,/api/v1/account-products/**
@@ -65,6 +90,36 @@ spring:
                 - Path=/docs/transaction/v3/api-docs/**
               filters:
                 - RewritePath=/docs/transaction/(?<segment>.*), /$\{segment}
+            - id: approval-api
+              uri: lb://approval-service
+              predicates:
+                - Path=/api/v1/approvals/**
+            - id: approval-docs
+              uri: lb://approval-service
+              predicates:
+                - Path=/docs/approval/v3/api-docs/**
+              filters:
+                - RewritePath=/docs/approval/(?<segment>.*), /$\{segment}
+            - id: audit-api
+              uri: lb://audit-service
+              predicates:
+                - Path=/api/v1/audit/**
+            - id: audit-docs
+              uri: lb://audit-service
+              predicates:
+                - Path=/docs/audit/v3/api-docs/**
+              filters:
+                - RewritePath=/docs/audit/(?<segment>.*), /$\{segment}
+            - id: notification-api
+              uri: lb://notification-service
+              predicates:
+                - Path=/api/v1/notifications/**,/api/v1/notification-templates/**
+            - id: notification-docs
+              uri: lb://notification-service
+              predicates:
+                - Path=/docs/notification/v3/api-docs/**
+              filters:
+                - RewritePath=/docs/notification/(?<segment>.*), /$\{segment}
             # Opening http://localhost:9000/ lands on the Swagger page.
             - id: root-to-swagger
               uri: no://op
@@ -78,7 +133,7 @@ spring:
               '[/**]':
                 allowed-origins: ${GATEWAY_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
                 allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
-                allowed-headers: Authorization,Content-Type,X-Correlation-Id
+                allowed-headers: Authorization,Content-Type,X-Correlation-Id,Idempotency-Key
                 exposed-headers: X-Correlation-Id,Retry-After
                 # Bearer tokens travel in a header, never in cookies.
                 allow-credentials: false
@@ -134,6 +189,12 @@ springdoc:
         url: /docs/ledger/v3/api-docs
       - name: transaction-service
         url: /docs/transaction/v3/api-docs
+      - name: approval-service
+        url: /docs/approval/v3/api-docs
+      - name: audit-service
+        url: /docs/audit/v3/api-docs
+      - name: notification-service
+        url: /docs/notification/v3/api-docs
     urls-primary-name: identity-service
     persist-authorization: true
     tags-sorter: alpha
