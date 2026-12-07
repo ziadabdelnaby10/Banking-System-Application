@@ -72,6 +72,10 @@ logging:
   level:
     root: "WARN"
 bank:
+  outbox:
+    relay:
+      enabled: ${OUTBOX_RELAY_ENABLED:true}
+      topic: bank.customer.v1
   security:
     public-paths:
       - /actuator/health/**
