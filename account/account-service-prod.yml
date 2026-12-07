@@ -71,6 +71,15 @@ logging:
   level:
     root: "WARN"
 bank:
+  account:
+    consumer:
+      enabled: ${ACCOUNT_CONSUMER_ENABLED:true}
+      group-id: account-service
+      topic: bank.ledger.v1
+  outbox:
+    relay:
+      enabled: ${OUTBOX_RELAY_ENABLED:true}
+      topic: bank.account.v1
   security:
     public-paths:
       - /actuator/health/**
