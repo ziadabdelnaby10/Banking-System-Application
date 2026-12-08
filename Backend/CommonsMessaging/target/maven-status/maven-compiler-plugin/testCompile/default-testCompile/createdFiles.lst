@@ -1,0 +1,3 @@
+org\bank\common\messaging\EventLogContextTest.class
+org\bank\common\messaging\OutboxRelayKafkaIntegrationTest.class
+org\bank\common\messaging\OutboxRelayTest.class

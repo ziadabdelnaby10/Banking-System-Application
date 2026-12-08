@@ -5,3 +5,8 @@ identity-service=9001
 customer-service=9002
 account-service=9003
 ledger-service=9004
+transaction-service=9005
+approval-service=9006
+audit-service=9007
+
+notification-service=9008

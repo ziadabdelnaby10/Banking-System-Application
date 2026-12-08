@@ -86,8 +86,24 @@ public class Customer extends AuditableEntity {
     @Column(name = "branch_code", nullable = false, updatable = false, length = 20)
     private String branchCode;
 
+    /** Null only for customers registered before email became mandatory. */
+    @Size(max = 254)
+    @Column(name = "email", length = 254)
+    private String email;
+
+    @Size(max = 20)
+    @Column(name = "phone", length = 20)
+    private String phone;
+
     public static Customer register(long sequenceNumber, String fullName, LocalDate dateOfBirth,
                                     String nationalIdFingerprint, String nationalIdLast4, String branchCode) {
+        return register(sequenceNumber, fullName, dateOfBirth, nationalIdFingerprint, nationalIdLast4, branchCode,
+                null, null);
+    }
+
+    public static Customer register(long sequenceNumber, String fullName, LocalDate dateOfBirth,
+                                    String nationalIdFingerprint, String nationalIdLast4, String branchCode,
+                                    String email, String phone) {
         Customer customer = new Customer();
         customer.customerNo = formatCustomerNo(sequenceNumber);
         customer.fullName = fullName.trim();
@@ -95,7 +111,41 @@ public class Customer extends AuditableEntity {
         customer.nationalIdFingerprint = nationalIdFingerprint;
         customer.nationalIdLast4 = nationalIdLast4;
         customer.branchCode = branchCode;
+        customer.email = normaliseEmail(email);
+        customer.phone = phone;
         return customer;
+    }
+
+    static String normaliseEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** PATCH semantics for contact details: null leaves a value unchanged; the email can be replaced, never cleared. */
+    public void updateContact(String newEmail, String newPhone) {
+        requireNotClosed("modified");
+        if (newEmail != null) {
+            this.email = normaliseEmail(newEmail);
+        }
+        if (newPhone != null) {
+            this.phone = newPhone;
+        }
+    }
+
+    /** j***@example.com; null when no email is on file. */
+    public String maskedEmail() {
+        if (email == null) {
+            return null;
+        }
+        int at = email.indexOf('@');
+        return at <= 0 ? "***" : email.charAt(0) + "***" + email.substring(at);
+    }
+
+    /** ****4567; null when no phone is on file. */
+    public String maskedPhone() {
+        if (phone == null) {
+            return null;
+        }
+        return "****" + phone.substring(Math.max(0, phone.length() - 4));
     }
 
     static String formatCustomerNo(long sequenceNumber) {

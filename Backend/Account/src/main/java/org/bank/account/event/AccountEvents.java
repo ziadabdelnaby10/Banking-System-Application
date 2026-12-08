@@ -17,7 +17,7 @@ public final class AccountEvents {
                                 String productCode, String currency, UUID openedBy) {
     }
 
-    public record AccountStatusChanged(UUID accountId, String accountNo, String branchCode,
+    public record AccountStatusChanged(UUID accountId, String accountNo, UUID customerId, String branchCode,
                                        String fromStatus, String toStatus, String reason, UUID changedBy) {
     }
 }

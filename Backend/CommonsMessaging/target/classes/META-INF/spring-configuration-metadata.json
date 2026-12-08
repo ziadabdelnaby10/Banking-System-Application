@@ -1,0 +1,51 @@
+{
+  "groups": [
+    {
+      "name": "bank.outbox.relay",
+      "type": "org.bank.common.messaging.OutboxRelayProperties",
+      "sourceType": "org.bank.common.messaging.OutboxRelayProperties"
+    }
+  ],
+  "properties": [
+    {
+      "name": "bank.outbox.relay.batch-size",
+      "type": "java.lang.Integer",
+      "sourceType": "org.bank.common.messaging.OutboxRelayProperties"
+    },
+    {
+      "name": "bank.outbox.relay.enabled",
+      "type": "java.lang.Boolean",
+      "sourceType": "org.bank.common.messaging.OutboxRelayProperties",
+      "defaultValue": false
+    },
+    {
+      "name": "bank.outbox.relay.ephemeral-aggregates",
+      "type": "java.util.Set<java.lang.String>",
+      "sourceType": "org.bank.common.messaging.OutboxRelayProperties"
+    },
+    {
+      "name": "bank.outbox.relay.poll-interval",
+      "type": "java.time.Duration",
+      "sourceType": "org.bank.common.messaging.OutboxRelayProperties"
+    },
+    {
+      "name": "bank.outbox.relay.send-timeout",
+      "type": "java.time.Duration",
+      "sourceType": "org.bank.common.messaging.OutboxRelayProperties"
+    },
+    {
+      "name": "bank.outbox.relay.topic",
+      "type": "java.lang.String",
+      "sourceType": "org.bank.common.messaging.OutboxRelayProperties"
+    },
+    {
+      "name": "bank.outbox.relay.topics",
+      "type": "java.util.Map<java.lang.String,java.lang.String>",
+      "sourceType": "org.bank.common.messaging.OutboxRelayProperties"
+    }
+  ],
+  "hints": [],
+  "ignored": {
+    "properties": []
+  }
+}

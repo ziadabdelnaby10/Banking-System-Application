@@ -16,6 +16,10 @@ public record CustomerResponse(
         LocalDate dateOfBirth,
         /** Masked: only the last digits are ever returned. */
         String nationalId,
+        /** Masked, e.g. j***@example.com; null for customers registered before email was required. */
+        String email,
+        /** Masked: only the last digits are returned. */
+        String phone,
         String branchCode,
         String branchName,
         CustomerStatus status,

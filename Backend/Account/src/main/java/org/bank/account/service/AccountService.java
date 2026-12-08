@@ -31,6 +31,14 @@ public interface AccountService {
 
     AccountResponse close(UUID accountId, ChangeAccountStatusRequest request);
 
+    /**
+     * Applies a status change that a checker has approved. Runs without a user context (it is driven by an event), so no
+     * branch scoping applies; the caller must have verified the transition is allowed.
+     *
+     * @param actor the maker who requested the change
+     */
+    void applyApprovedStatusChange(UUID accountId, org.bank.common.dto.enums.ApprovalAction action, String reason, UUID actor);
+
     PageResponse<AccountStatusHistoryResponse> statusHistory(UUID accountId, Pageable pageable);
 
     List<AccountProductResponse> listProducts();

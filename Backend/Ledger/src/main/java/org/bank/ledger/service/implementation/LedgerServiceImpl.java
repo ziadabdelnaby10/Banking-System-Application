@@ -1,6 +1,7 @@
 package org.bank.ledger.service.implementation;
 
 import lombok.RequiredArgsConstructor;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.bank.common.dto.enums.LedgerAccountKind;
 import org.bank.common.dto.request.ApplyBalanceSnapshotRequest;
@@ -74,6 +75,7 @@ public class LedgerServiceImpl implements LedgerService {
     private final BalanceUpdater balanceUpdater;
     private final OutboxRecorder outbox;
     private final Clock clock;
+    private final MeterRegistry meters;
 
     @Override
     @Transactional
@@ -105,6 +107,8 @@ public class LedgerServiceImpl implements LedgerService {
 
         log.info("AUDIT ledger-batch-posted actor={} batch={} ref={} source={} entries={} accounts={}", actor,
                 batch.getId(), batchRef, batch.getSourceService(), lines.size(), changed.size());
+        meters.counter("bank.ledger.batches.posted", "source", batch.getSourceService()).increment();
+        meters.counter("bank.ledger.entries.posted", "source", batch.getSourceService()).increment(lines.size());
         return new PostingOutcome(ledgerMapper.toResponse(batch, lines), true);
     }
 

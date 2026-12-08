@@ -31,6 +31,10 @@ spring:
             - "${CONFIG_CUSTOMER_SEARCH_PATH:customer}"
             - "${CONFIG_ACCOUNT_SEARCH_PATH:account}"
             - "${CONFIG_LEDGER_SEARCH_PATH:ledger}"
+            - "${CONFIG_TRANSACTION_SEARCH_PATH:transaction}"
+            - "${CONFIG_APPROVAL_SEARCH_PATH:approval}"
+            - "${CONFIG_NOTIFICATION_SEARCH_PATH:notification}"
+            - "${CONFIG_AUDIT_SEARCH_PATH:audit}"
 #  profiles:
 #    active: ${SPRING_PROFILES_ACTIVE:dev}
 logging:

@@ -16,6 +16,7 @@ eureka:
     fetch-registry: false
 bank:
   security:
+    branch-bypass-roles: ADMIN,AUDITOR
     jwt:
       issuer: http://localhost:9000
       # The real URI (a local JWKS server standing in for Identity) is set by the tests.

@@ -12,3 +12,6 @@
 /Backend/Banking-System-Application-config/identity/identity-service-dev.yml
 /Backend/Banking-System-Application-config/identity/identity-service-prod.yml
 /Backend/Banking-System-Application-config/README.md
+
+# local secrets for docker compose
+.env

@@ -10,12 +10,27 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}/backend
+  IMAGE_PREFIX: ${{ github.repository }}
 
 jobs:
   publish-image:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: config, module: Config, port: 8888 }
+          - { name: discovery, module: Discovery, port: 8761, health: /eureka/apps }
+          - { name: gateway, module: Gateway, port: 9000 }
+          - { name: identity, module: Identity, port: 9001 }
+          - { name: customer, module: Customer, port: 9002 }
+          - { name: account, module: Account, port: 9003 }
+          - { name: ledger, module: Ledger, port: 9004 }
+          - { name: transaction, module: Transaction, port: 9005 }
+          - { name: approval, module: Approval, port: 9006 }
+          - { name: audit, module: Audit, port: 9007 }
+          - { name: notification, module: Notification, port: 9008 }
 
     permissions:
       contents: read
@@ -39,18 +54,24 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.name }}
           tags: |
             type=ref,event=branch
             type=ref,event=tag
             type=sha
             type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Build and push backend image
+      - name: Build and push ${{ matrix.name }} image
         uses: docker/build-push-action@v6
         with:
           context: ./Backend
           file: ./Backend/Dockerfile
+          build-args: |
+            MODULE=${{ matrix.module }}
+            PORT=${{ matrix.port }}
+            HEALTH_PATH=${{ matrix.health || '/actuator/health' }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

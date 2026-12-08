@@ -21,6 +21,7 @@ import org.bank.identity.repository.RoleRepository;
 import org.bank.identity.repository.UserRepository;
 import org.bank.identity.security.RefreshTokenService;
 import org.bank.identity.service.AdminService;
+import org.bank.identity.service.OutboxRecorder;
 import org.bank.identity.service.UserAccessPolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,6 +47,7 @@ public class AdminServiceImpl implements AdminService {
     private final LoginAttemptMapper loginAttemptMapper;
     private final RefreshTokenService refreshTokenService;
     private final UserAccessPolicy accessPolicy;
+    private final OutboxRecorder outbox;
 
     @Override
     @Transactional
@@ -68,6 +70,9 @@ public class AdminServiceImpl implements AdminService {
             }
             log.info("AUDIT user-status-changed actor={} user={} from={} to={} reason={}",
                     CurrentUser.require().userId(), userId, previous, target, sanitize(request.reason()));
+            outbox.record(OutboxRecorder.USER_AGGREGATE, userId, "identity.user-status-changed", java.util.Map.of(
+                    "actorId", String.valueOf(CurrentUser.require().userId()),
+                    "from", previous.name(), "to", target.name(), "reason", sanitize(request.reason())));
         }
         return userMapper.toResponse(user);
     }

@@ -152,45 +152,51 @@ Rules:
 - No balance update without a ledger entry audit record
 - Reconciliation is performed on each posting event and scheduled periodic checks
 
-### 2.7 Approval Service
+### 2.7 Approval Service (built, port 9006)
 Responsibilities:
 - Manage approval policies and tasks
 - Expose maker-checker workflows
 - Record decision reasons and approver metadata
 
 Core entities:
-- ApprovalTask
-- ApprovalPolicy
-- ApprovalDecision
+- ApprovalTask (`approvals`): the decision (checker, reason, decided time) is stored on the task row, so there is no separate decision table
+- ApprovalPolicy (`approval_policies`)
+- Outbox events: `approval.created`, `approval.approved`, `approval.rejected`, `approval.cancelled`
 
 Key APIs:
 - `POST /api/v1/approvals/tasks`
-- `GET /api/v1/approvals/tasks/inbox`
-- `POST /api/v1/approvals/tasks/{id}/approve`
-- `POST /api/v1/approvals/tasks/{id}/reject`
+- `GET /api/v1/approvals/tasks`, `GET /api/v1/approvals/tasks/inbox`, `GET /api/v1/approvals/tasks/{id}`
+- `POST /api/v1/approvals/tasks/{id}/approve`, `/reject`, `/cancel`
+- `GET|PUT /api/v1/approvals/policies/{policyCode}`
 
 Rules:
 - High-risk operations require dual control and explicit reason metadata
-- Approvals are immutable once recorded
-- Decision status must be logged to Audit service
+- Approvals are immutable once decided; the checker must differ from the maker
+- One pending task per (entity type, entity id, action)
+- Decision status must be logged to Audit service (outbox event, relay not built yet)
+- Details: [../Approval/README.md](../Approval/README.md)
 
-### 2.8 Audit Service
+### 2.8 Audit Service (built, port 9007)
 Responsibilities:
 - Capture append-only immutable audit records for writes and approvals
 - Support investigations and forensic review
+- Prove integrity: records are linked in a SHA-256 hash chain that `GET /api/v1/audit/verify` recomputes
 
 Core entities:
-- AuditLog
-- EventStoreEntry
+- AuditLog (`audit_logs`, with `prev_hash` / `record_hash`)
+- EventStoreEntry (`event_store`, table exists, no API yet)
 
 Key APIs:
-- `POST /api/v1/audit/logs`
-- `GET /api/v1/audit/search`
-- `GET /api/v1/audit/entities/{type}/{id}`
+- `POST /api/v1/audit/events` (AUDIT_RECORD)
+- `GET /api/v1/audit/events`, `GET /api/v1/audit/events/{id}`, `GET /api/v1/audit/entities/{type}/{id}/trail` (AUDIT_VIEW)
+- `GET /api/v1/audit/verify` (AUDIT_VERIFY)
 
 Rules:
-- Logs are append-only and cannot be deleted by application code
-- All payloads include actor, target, action, time, and correlation metadata
+- Logs are append-only: no update or delete endpoint, and database triggers reject UPDATE, DELETE and TRUNCATE
+- Appends are serialised with a PostgreSQL advisory lock so the chain stays linear
+- Sensitive payload keys are redacted before storage
+- Ingestion is REST only for now; Kafka consumption is planned (see service-gaps)
+- Details: [../Audit/README.md](../Audit/README.md)
 
 ### 2.9 Notification Service
 Responsibilities:

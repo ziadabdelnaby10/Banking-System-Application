@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+      Single source of truth for the shared library versions. Services cannot inherit it (their parent is
+      spring-boot-starter-parent), so they import it in dependencyManagement and declare dto / security / messaging
+      without a version. Bumping the shared libraries means changing the version here and the one import per service.
+      Build with the wrapper of another module: (cd CommonsDTO && ./mvnw -f ../CommonsBom/pom.xml install)
+    -->
+    <groupId>org.bank.common</groupId>
+    <artifactId>bom</artifactId>
+    <version>1.2.0</version>
+    <packaging>pom</packaging>
+    <name>CommonsBom</name>
+    <description>Bill of materials for the shared libraries (dto, security, messaging)</description>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.bank.common</groupId>
+                <artifactId>dto</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bank.common</groupId>
+                <artifactId>security</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bank.common</groupId>
+                <artifactId>messaging</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

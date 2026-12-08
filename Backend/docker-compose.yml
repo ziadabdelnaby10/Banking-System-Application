@@ -1,3 +1,35 @@
+# Infrastructure starts by default:   docker compose up -d
+# The 11 application services are behind the "apps" profile:   docker compose --profile apps up -d --build
+# Services run with the dev Spring profile (APP_PROFILE) so Identity loads its seed users.
+x-app-env: &app-env
+  SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-dev}
+  CONFIG_SERVER_URL: http://config:8888
+  EUREKA_SERVER_URL: http://discovery:8761/eureka
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: 5432
+  POSTGRES_USER: ${POSTGRES_USER:-user}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rootroot}
+  KAFKA_BOOTSTRAP_SERVERS: kafka-1:9090,kafka-2:9090,kafka-3:9090
+  IDENTITY_JWK_SET_URI: http://identity:9001/.well-known/jwks.json
+  IDENTITY_JWT_ISSUER: ${IDENTITY_JWT_ISSUER:-bank}
+  MAIL_HOST: mailhog
+  MAIL_PORT: 1025
+
+x-app-base: &app-base
+  restart: unless-stopped
+  profiles: ["apps"]
+  networks:
+    - backend_network
+
+x-app-deps: &app-deps
+  config: { condition: service_healthy }
+  discovery: { condition: service_healthy }
+  identity: { condition: service_healthy }
+  postgres: { condition: service_healthy }
+  kafka-1: { condition: service_healthy }
+  kafka-2: { condition: service_healthy }
+  kafka-3: { condition: service_healthy }
+
 services: # Top-level key defining the services in this compose file
   postgres: # PostgreSQL service (system of record for the app)
     image: postgres:16-alpine # lightweight Postgres image for dev
@@ -145,6 +177,8 @@ services: # Top-level key defining the services in this compose file
     image: mailhog/mailhog:latest # MailHog image
     container_name: banking-mailhog # container name for easier reference
     restart: unless-stopped # restart policy
+    networks:
+      - backend_network # reachable by the notification container as "mailhog"
     ports:
       - "1025:1025" # SMTP port for apps to send mail to
       - "8025:8025" # HTTP UI port to view captured emails
@@ -153,6 +187,148 @@ services: # Top-level key defining the services in this compose file
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # ---- application services (profile "apps") ----
+
+  config: # Spring Cloud Config server, reading the local config folder (native) instead of the git branch
+    <<: *app-base
+    build: { context: ., args: { MODULE: Config, PORT: 8888 } }
+    image: bank/config:local
+    container_name: banking-config
+    ports: ["8888:8888"]
+    environment:
+      SPRING_PROFILES_ACTIVE: native
+      SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS: file:/config,file:/config/discovery,file:/config/gateway,file:/config/identity,file:/config/customer,file:/config/account,file:/config/ledger,file:/config/transaction,file:/config/approval,file:/config/audit,file:/config/notification
+    volumes:
+      - ./Banking-System-Application-config:/config:ro
+
+  discovery: # Eureka registry
+    <<: *app-base
+    build: { context: ., args: { MODULE: Discovery, PORT: 8761, HEALTH_PATH: /eureka/apps } }
+    image: bank/discovery:local
+    container_name: banking-discovery
+    ports: ["8761:8761"]
+    environment:
+      <<: *app-env
+      EUREKA_INSTANCE_HOSTNAME: discovery
+    depends_on:
+      config: { condition: service_healthy }
+
+  identity: # token issuer + JWKS (other services validate against it)
+    <<: *app-base
+    build: { context: ., args: { MODULE: Identity, PORT: 9001 } }
+    image: bank/identity:local
+    container_name: banking-identity
+    ports: ["9001:9001"]
+    environment:
+      <<: *app-env
+      POSTGRES_DB: bank_identity
+      EUREKA_INSTANCE_HOSTNAME: identity
+    depends_on:
+      config: { condition: service_healthy }
+      discovery: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+
+  gateway: # single entry point
+    <<: *app-base
+    build: { context: ., args: { MODULE: Gateway, PORT: 9000 } }
+    image: bank/gateway:local
+    container_name: banking-gateway
+    ports: ["9000:9000"]
+    environment:
+      <<: *app-env
+      EUREKA_INSTANCE_HOSTNAME: gateway
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-banking_redis_password}
+    depends_on:
+      config: { condition: service_healthy }
+      discovery: { condition: service_healthy }
+      identity: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  customer:
+    <<: *app-base
+    build: { context: ., args: { MODULE: Customer, PORT: 9002 } }
+    image: bank/customer:local
+    container_name: banking-customer
+    ports: ["9002:9002"]
+    environment:
+      <<: *app-env
+      POSTGRES_DB: bank_customer
+      EUREKA_INSTANCE_HOSTNAME: customer
+    depends_on: *app-deps
+
+  account:
+    <<: *app-base
+    build: { context: ., args: { MODULE: Account, PORT: 9003 } }
+    image: bank/account:local
+    container_name: banking-account
+    ports: ["9003:9003"]
+    environment:
+      <<: *app-env
+      POSTGRES_DB: bank_account
+      EUREKA_INSTANCE_HOSTNAME: account
+    depends_on: *app-deps
+
+  ledger:
+    <<: *app-base
+    build: { context: ., args: { MODULE: Ledger, PORT: 9004 } }
+    image: bank/ledger:local
+    container_name: banking-ledger
+    ports: ["9004:9004"]
+    environment:
+      <<: *app-env
+      POSTGRES_DB: bank_ledger
+      EUREKA_INSTANCE_HOSTNAME: ledger
+    depends_on: *app-deps
+
+  transaction:
+    <<: *app-base
+    build: { context: ., args: { MODULE: Transaction, PORT: 9005 } }
+    image: bank/transaction:local
+    container_name: banking-transaction
+    ports: ["9005:9005"]
+    environment:
+      <<: *app-env
+      POSTGRES_DB: bank_transaction
+      EUREKA_INSTANCE_HOSTNAME: transaction
+    depends_on: *app-deps
+
+  approval:
+    <<: *app-base
+    build: { context: ., args: { MODULE: Approval, PORT: 9006 } }
+    image: bank/approval:local
+    container_name: banking-approval
+    ports: ["9006:9006"]
+    environment:
+      <<: *app-env
+      POSTGRES_DB: bank_approval
+      EUREKA_INSTANCE_HOSTNAME: approval
+    depends_on: *app-deps
+
+  audit:
+    <<: *app-base
+    build: { context: ., args: { MODULE: Audit, PORT: 9007 } }
+    image: bank/audit:local
+    container_name: banking-audit
+    ports: ["9007:9007"]
+    environment:
+      <<: *app-env
+      POSTGRES_DB: bank_audit
+      EUREKA_INSTANCE_HOSTNAME: audit
+    depends_on: *app-deps
+
+  notification:
+    <<: *app-base
+    build: { context: ., args: { MODULE: Notification, PORT: 9008 } }
+    image: bank/notification:local
+    container_name: banking-notification
+    ports: ["9008:9008"]
+    environment:
+      <<: *app-env
+      POSTGRES_DB: bank_notification
+      EUREKA_INSTANCE_HOSTNAME: notification
+    depends_on: *app-deps
 
 volumes: # Named volumes used by services
   postgres_data: # Postgres data persistence volume

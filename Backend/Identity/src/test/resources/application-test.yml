@@ -17,9 +17,16 @@ bank:
       - /actuator/health/**
       - /actuator/info
       - /api/v1/auth/**
+      - /internal/v1/auth/token
       - /.well-known/jwks.json
     jwt:
       issuer: http://localhost:9000
   identity:
     token:
       allow-ephemeral-key: true
+    service-clients:
+      - client-id: transaction-service
+        id: 00000000-0000-7000-8000-0000000005a1
+        # bcrypt of dev-transaction-secret-change-me
+        secret-hash: "$2a$12$6jKd4L6P.hIumOwpJk2VTuVZCapYh/OochtORhF6V4wP0yKqTacem"
+        permissions: [LEDGER_POST]

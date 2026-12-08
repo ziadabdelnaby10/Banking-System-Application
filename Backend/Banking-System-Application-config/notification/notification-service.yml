@@ -1,0 +1,29 @@
+# NOTIFICATION SERVICE CONFIGURATION
+server:
+  port: ${SERVER_PORT:9008}
+eureka:
+  instance:
+    prefer-ip-address: ${EUREKA_PREFER_IP:false}
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
+    instance-id: ${spring.application.name}:${spring.application.instance_id:${random.value}}
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka}
+bank:
+  notification:
+    events:
+      enabled: ${NOTIFICATION_EVENTS_ENABLED:true}
+      # Operations mailbox that receives event alerts (events carry no customer contact, see service-gaps N5).
+      recipient: ${NOTIFICATION_EVENTS_RECIPIENT:operations@bank.local}
+      group-id: notification-service
+      topics: bank.approval.v1,bank.transaction.v1,bank.identity.mfa.v1,bank.customer.v1,bank.account.v1
+    # Customer-facing mail needs the customer's email, read from Customer (events carry ids only).
+    contact-lookup:
+      enabled: ${NOTIFICATION_CONTACT_LOOKUP_ENABLED:true}
+  outbox:
+    relay:
+      enabled: ${OUTBOX_RELAY_ENABLED:true}
+      topic: bank.notification.v1
+logging:
+  level:
+    root: "DEBUG"

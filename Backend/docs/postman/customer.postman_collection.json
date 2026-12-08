@@ -53,7 +53,7 @@
             "method": "POST",
             "header": [ { "key": "Content-Type", "value": "application/json" } ],
             "url": "{{baseUrl}}/api/v1/customers",
-            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Mona Hassan\",\n  \"dateOfBirth\": \"1990-05-14\",\n  \"nationalId\": \"{{$randomInt}}{{$randomInt}}{{$randomInt}}12345678\",\n  \"branchCode\": \"{{branchCode}}\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Mona Hassan\",\n  \"dateOfBirth\": \"1990-05-14\",\n  \"nationalId\": \"{{$randomInt}}{{$randomInt}}{{$randomInt}}12345678\",\n  \"branchCode\": \"{{branchCode}}\",\n  \"email\": \"customer{{$randomInt}}{{$randomInt}}@bank.test\",\n  \"phone\": \"+201001234567\"\n}" }
           }
         },
         {

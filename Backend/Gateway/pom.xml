@@ -25,7 +25,6 @@
 		<dependency>
 			<groupId>org.bank.common</groupId>
 			<artifactId>security</artifactId>
-			<version>1.1.0</version>
 		</dependency>
 
 		<!-- Spring Boot Cache Starter -->
@@ -38,6 +37,11 @@
 		<dependency>
 			<groupId>com.github.ben-manes.caffeine</groupId>
 			<artifactId>caffeine</artifactId>
+		</dependency>
+		<!-- Redis backs the RequestRateLimiter filter (shared counters across gateway instances) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-redis-reactive</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>
@@ -87,6 +91,14 @@
 	</dependencies>
 	<dependencyManagement>
 		<dependencies>
+			<!-- Shared library versions (security) -->
+			<dependency>
+				<groupId>org.bank.common</groupId>
+				<artifactId>bom</artifactId>
+				<version>1.2.0</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
 			<dependency>
 				<groupId>org.springframework.cloud</groupId>
 				<artifactId>spring-cloud-dependencies</artifactId>
