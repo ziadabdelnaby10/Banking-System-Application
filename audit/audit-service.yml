@@ -22,7 +22,7 @@ bank:
     consumer:
       enabled: ${AUDIT_CONSUMER_ENABLED:true}
       group-id: audit-service
-      topics: bank.account.v1,bank.customer.v1,bank.approval.v1,bank.ledger.v1,bank.transaction.v1,bank.notification.v1
+      topics: bank.account.v1,bank.customer.v1,bank.approval.v1,bank.ledger.v1,bank.transaction.v1,bank.notification.v1,bank.identity.v1
 logging:
   level:
     root: "DEBUG"

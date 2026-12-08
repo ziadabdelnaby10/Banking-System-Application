@@ -15,6 +15,19 @@ eureka:
     service-url:
       defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka}
 
+bank:
+  idempotency:
+    enabled: true
+  outbox:
+    relay:
+      enabled: ${OUTBOX_RELAY_ENABLED:true}
+      topic: bank.identity.v1
+      # MFA codes: own short-retention topic (Audit does not read it); payload is blanked in the outbox after the ack.
+      topics:
+        MFA: bank.identity.mfa.v1
+      ephemeral-aggregates:
+        - MFA
+
 logging:
   level:
     root: "DEBUG"

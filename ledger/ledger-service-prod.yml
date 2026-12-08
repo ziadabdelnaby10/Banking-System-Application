@@ -57,7 +57,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
 logging:
   pattern:
     correlation: "[%X{correlationId:-}] "
@@ -71,6 +71,7 @@ bank:
     public-paths:
       - /actuator/health/**
       - /actuator/info
+      - /actuator/prometheus
     branch-bypass-roles: ADMIN,AUDITOR
     jwt:
       # Must equal the issuer Identity writes into its tokens, otherwise every token is rejected.

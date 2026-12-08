@@ -65,7 +65,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
 logging:
   pattern:
     correlation: "[%X{correlationId:-}] "
@@ -77,6 +77,15 @@ bank:
       enabled: ${ACCOUNT_CONSUMER_ENABLED:true}
       group-id: account-service
       topic: bank.ledger.v1
+    approval:
+      enabled: ${ACCOUNT_APPROVAL_ENABLED:true}
+    # Refuse to open an account for a customer that is unknown, not ACTIVE or in another branch.
+    # require-kyc is off in dev so the compose smoke scripts (which skip KYC) keep working.
+    customer-check:
+      enabled: ${ACCOUNT_CUSTOMER_CHECK_ENABLED:true}
+      require-kyc: ${ACCOUNT_CUSTOMER_CHECK_REQUIRE_KYC:false}
+    service-auth:
+      client-secret: ${SVC_ACCOUNT_SECRET:dev-account-secret-change-me}
   outbox:
     relay:
       enabled: ${OUTBOX_RELAY_ENABLED:true}
@@ -85,6 +94,7 @@ bank:
     public-paths:
       - /actuator/health/**
       - /actuator/info
+      - /actuator/prometheus
     # AUDITOR needs a cross-branch view; ADMIN is unrestricted.
     branch-bypass-roles: ADMIN,AUDITOR
     jwt:

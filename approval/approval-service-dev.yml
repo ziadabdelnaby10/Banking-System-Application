@@ -58,7 +58,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
 logging:
   pattern:
     correlation: "[%X{correlationId:-}] "
@@ -69,8 +69,18 @@ bank:
     public-paths:
       - /actuator/health/**
       - /actuator/info
+      - /actuator/prometheus
     branch-bypass-roles: ADMIN,AUDITOR
     jwt:
       # Must equal the issuer Identity writes into its tokens, otherwise every token is rejected.
       issuer: ${IDENTITY_JWT_ISSUER:bank}
       jwk-set-uri: ${IDENTITY_JWK_SET_URI:http://localhost:9001/.well-known/jwks.json}
+  approval:
+    # AP4/I3: deciding also needs APPROVAL_DECIDE_<ENTITY_TYPE> (Identity V14).
+    per-type-decide:
+      enabled: ${APPROVAL_PER_TYPE_DECIDE_ENABLED:true}
+    # AP6: check branch/amount/currency of the submitted record with its owning service (Account, Transaction).
+    verify-facts:
+      enabled: ${APPROVAL_VERIFY_FACTS_ENABLED:true}
+    service-auth:
+      client-secret: ${SVC_APPROVAL_SECRET:dev-approval-secret-change-me}

@@ -118,4 +118,4 @@ management:
     web:
       exposure:
         # Only expose health/info monitoring endpoints.
-        include: health,info
+        include: health,info,prometheus

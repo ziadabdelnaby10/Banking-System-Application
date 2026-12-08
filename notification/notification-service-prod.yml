@@ -71,7 +71,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
 logging:
   pattern:
     correlation: "[%X{correlationId:-}] "
@@ -79,6 +79,10 @@ logging:
     root: "WARN"
 bank:
   notification:
+    service-auth:
+      client-secret: ${SVC_NOTIFICATION_SECRET}
+    access:
+      branch-scope: true
     from-address: ${NOTIFICATION_FROM}
     max-attempts: 5
     dispatch:
@@ -92,7 +96,8 @@ bank:
     public-paths:
       - /actuator/health/**
       - /actuator/info
-    branch-bypass-roles: ADMIN,NOTIFICATIONOR
+      - /actuator/prometheus
+    branch-bypass-roles: ADMIN,AUDITOR
     jwt:
       # Must equal the issuer Identity writes into its tokens, otherwise every token is rejected.
       issuer: ${IDENTITY_JWT_ISSUER}

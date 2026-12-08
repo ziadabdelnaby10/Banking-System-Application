@@ -58,7 +58,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
 logging:
   pattern:
     correlation: "[%X{correlationId:-}] "
@@ -66,6 +66,9 @@ logging:
     root: "INFO"
 bank:
   transaction:
+    # Credentials for posting to the Ledger as this service (Identity bank.identity.service-clients).
+    service-auth:
+      client-secret: ${SVC_TRANSACTION_SECRET:dev-transaction-secret-change-me}
     # The bank's cash account in the Ledger: the other side of every deposit and withdrawal.
     # It must be listed in the Ledger's bank.ledger.system-accounts.
     cash-account-id: ${TRANSACTION_CASH_ACCOUNT_ID:00000000-0000-7000-8000-000000000001}
@@ -73,17 +76,19 @@ bank:
       per-transaction: ${TRANSACTION_LIMIT_PER_TXN:1000000.00}
       daily: ${TRANSACTION_LIMIT_DAILY:5000000.00}
     approval:
+      # Route decisions through the Approval service; false decides locally with the approve/reject endpoints.
+      enabled: ${TRANSACTION_APPROVAL_ENABLED:true}
       # Transactions of at least this amount, and every reversal, wait for a checker (maker-checker, ADR-005).
       threshold: ${TRANSACTION_APPROVAL_THRESHOLD:50000.00}
     clients:
       # Service names resolved through Eureka. Set load-balanced=false and a full URL to call a fixed host.
       ledger:
-        base-url: ${LEDGER_SERVICE_URL:lb://ledger-service}
+        base-url: ${LEDGER_SERVICE_URL:http://ledger-service}
         load-balanced: ${LEDGER_SERVICE_LOAD_BALANCED:true}
         connect-timeout: 2s
-        read-timeout: 5s
+        read-timeout: ${LEDGER_READ_TIMEOUT:10s}
       account:
-        base-url: ${ACCOUNT_SERVICE_URL:lb://account-service}
+        base-url: ${ACCOUNT_SERVICE_URL:http://account-service}
         load-balanced: ${ACCOUNT_SERVICE_LOAD_BALANCED:true}
         connect-timeout: 2s
         read-timeout: 5s
@@ -91,6 +96,7 @@ bank:
     public-paths:
       - /actuator/health/**
       - /actuator/info
+      - /actuator/prometheus
     branch-bypass-roles: ADMIN,AUDITOR
     jwt:
       # Must equal the issuer Identity writes into its tokens, otherwise every token is rejected.
