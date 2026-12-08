@@ -1,0 +1,7 @@
+org\bank\common\messaging\OutboxRelay$OutboxRow.class
+org\bank\common\messaging\OutboxRelay.class
+org\bank\common\messaging\OutboxRelayProperties.class
+org\bank\common\messaging\EventLogContext.class
+org\bank\common\messaging\OutboxRelayAutoConfiguration.class
+org\bank\common\messaging\OutboxMetrics.class
+org\bank\common\messaging\EventEnvelope.class

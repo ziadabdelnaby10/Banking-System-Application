@@ -65,7 +65,7 @@ Errors use the shared `ApiErrorDetail` payload (see `docs/contracts.md`).
 - Changing a password, MFA setting, role set or status revokes all sessions of the user.
 - Usernames and e-mails are stored trimmed and lower-case.
 - Role changes are applied directly; routing them through maker-checker (ADR-005) plugs in at `UserAccessPolicy`.
-- Production MFA delivery needs the Notification service (ADR-007); until then delivery fails closed outside dev/test.
+- Production MFA delivery is asynchronous: with `bank.identity.mfa.notification.enabled=true` the code is written to the outbox as `identity.mfa-code-issued`, published to `bank.identity.mfa.v1` (10 minute retention, not read by Audit; the outbox payload is blanked after the broker ack) and e-mailed by the Notification service. Without the flag, delivery fails closed outside dev/test.
 
 ## Tests
 

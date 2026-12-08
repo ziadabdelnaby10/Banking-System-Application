@@ -33,13 +33,16 @@
         <dependency>
             <groupId>org.bank.common</groupId>
             <artifactId>dto</artifactId>
-            <version>1.1.0</version>
         </dependency>
         <!-- Shared JWT resource server, RBAC, branch scoping, correlation ids -->
         <dependency>
             <groupId>org.bank.common</groupId>
             <artifactId>security</artifactId>
-            <version>1.1.0</version>
+        </dependency>
+        <!-- Outbox relay: publishes outbox_events rows to Kafka -->
+        <dependency>
+            <groupId>org.bank.common</groupId>
+            <artifactId>messaging</artifactId>
         </dependency>
         <!-- OpenAPI document only (/v3/api-docs); the Swagger UI lives on the Gateway -->
         <dependency>
@@ -50,6 +53,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -139,6 +147,14 @@
     </dependencies>
     <dependencyManagement>
         <dependencies>
+            <!-- Shared library versions (dto, security, messaging) -->
+            <dependency>
+                <groupId>org.bank.common</groupId>
+                <artifactId>bom</artifactId>
+                <version>1.2.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>

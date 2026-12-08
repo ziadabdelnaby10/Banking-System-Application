@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>org.bank.common</groupId>
 	<artifactId>security</artifactId>
-	<version>1.1.0</version>
+	<version>1.2.0</version>
 	<packaging>jar</packaging>
 	<name>CommonSecurity</name>
 	<description>Shared security starter (servlet and reactive): JWT resource server, RBAC, branch scoping, correlation IDs</description>
@@ -23,7 +23,7 @@
 		<dependency>
 			<groupId>org.bank.common</groupId>
 			<artifactId>dto</artifactId>
-			<version>1.1.0</version>
+			<version>1.2.0</version>
 		</dependency>
 		<!-- JWT validation (Nimbus) + Spring Security resource server support -->
 		<dependency>
@@ -43,6 +43,23 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webflux</artifactId>
+			<optional>true</optional>
+		</dependency>
+		<!-- Circuit breaker and retry for outbound calls (plain library, no Spring integration needed) -->
+		<dependency>
+			<groupId>io.github.resilience4j</groupId>
+			<artifactId>resilience4j-circuitbreaker</artifactId>
+			<version>2.3.0</version>
+		</dependency>
+		<dependency>
+			<groupId>io.github.resilience4j</groupId>
+			<artifactId>resilience4j-retry</artifactId>
+			<version>2.3.0</version>
+		</dependency>
+		<!-- Optional: only services that enable the idempotency filter need JDBC -->
+		<dependency>
+			<groupId>org.springframework</groupId>
+			<artifactId>spring-jdbc</artifactId>
 			<optional>true</optional>
 		</dependency>
 		<dependency>

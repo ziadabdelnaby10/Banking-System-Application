@@ -28,7 +28,10 @@ The permissions are seeded by Identity migration `V4__customer_permissions.sql`.
   uniqueness and the last 4 characters for display.
 - KYC maker-checker is enforced in the domain and by a DB check constraint; one pending record per customer and document type.
 - Domain events (customer registered, status changed, KYC submitted/reviewed) are written to `outbox_events` in the same
-  transaction. No publisher yet.
+  transaction and relayed to `bank.customer.v1`. Events carry no contact details.
+- Email is required on registration (the only notification channel) and unique case-insensitively (`409` on a duplicate);
+  phone is optional, E.164 (`+15551234567`). Responses mask both (`j***@x`, `****4567`). Notification reads the full
+  address through `GET /internal/v1/customers/{id}/contact` (`CUSTOMER_CONTACT_LOOKUP`, service tokens only).
 - Optimistic locking (`@Version`); a conflict returns `409`.
 
 ## Run

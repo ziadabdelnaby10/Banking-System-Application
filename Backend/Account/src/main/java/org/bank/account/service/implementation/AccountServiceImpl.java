@@ -15,8 +15,11 @@ import org.bank.account.repository.AccountStatusHistoryRepository;
 import org.bank.account.service.AccountLookup;
 import org.bank.account.service.AccountService;
 import org.bank.account.service.OutboxRecorder;
+import org.bank.account.service.CustomerEligibility;
 import org.bank.account.service.ProductDirectory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.bank.common.dto.enums.AccountStatus;
+import org.bank.common.dto.enums.ApprovalAction;
 import org.bank.common.dto.request.ApplyBalanceSnapshotRequest;
 import org.bank.common.dto.request.ChangeAccountStatusRequest;
 import org.bank.common.dto.request.OpenAccountRequest;
@@ -70,6 +73,8 @@ public class AccountServiceImpl implements AccountService {
     private final BranchAccessEvaluator branchAccess;
     private final OutboxRecorder outbox;
     private final Clock clock;
+    /** Absent when {@code bank.account.customer-check.enabled} is false. */
+    private final ObjectProvider<CustomerEligibility> customerEligibility;
 
     @Override
     @Transactional
@@ -78,8 +83,8 @@ public class AccountServiceImpl implements AccountService {
         ProductView product = productDirectory.catalog().findByCode(productCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Account product", productCode));
 
-        // The customer id and branch are trusted from the caller: the branch scope is enforced at the controller and
-        // there is no Customer-service lookup yet. Seam for validating the customer once such an API exists.
+        // The branch scope is enforced at the controller; the customer itself is checked against the Customer service.
+        customerEligibility.ifAvailable(check -> check.verify(request.customerId(), request.branchCode()));
         OffsetDateTime now = OffsetDateTime.now(clock);
         Account account = accountRepository.save(Account.open(accountRepository.nextAccountSequence(),
                 request.customerId(), request.branchCode(), product, request.currency(), now));
@@ -160,20 +165,39 @@ public class AccountServiceImpl implements AccountService {
     private AccountResponse changeStatus(UUID accountId, ChangeAccountStatusRequest request,
                                          BiFunction<Account, OffsetDateTime, AccountStatus> action) {
         Account account = accountLookup.requireVisible(accountId);
-        UUID actor = CurrentUser.require().userId();
+        return applyStatus(account, request.reason(), CurrentUser.require().userId(), action);
+    }
+
+    @Override
+    @Transactional
+    public void applyApprovedStatusChange(UUID accountId, ApprovalAction action, String reason, UUID actor) {
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new ResourceNotFoundException("Account", accountId));
+        BiFunction<Account, OffsetDateTime, AccountStatus> transition = switch (action) {
+            case FREEZE -> (a, now) -> a.freeze();
+            case UNFREEZE -> (a, now) -> a.unfreeze();
+            case CLOSE -> Account::close;
+            default -> throw new IllegalArgumentException("Not an account status action: " + action);
+        };
+        applyStatus(account, reason, actor, transition);
+    }
+
+    private AccountResponse applyStatus(Account account, String reason, UUID actor,
+                                        BiFunction<Account, OffsetDateTime, AccountStatus> action) {
+        UUID accountId = account.getId();
         OffsetDateTime now = OffsetDateTime.now(clock);
 
-        // Seam for ADR-005: freezing or closing an account is a high-risk action; routing it through the Approval
-        // service (maker-checker) plugs in here once that service exists.
+        // With the approval flow enabled, AccountStatusWorkflow routes freeze/unfreeze/close through the Approval
+        // service (ADR-005) and this runs only once a checker has approved.
         AccountStatus previous = action.apply(account, now);
         // Flush so the audit columns and version in the response reflect this change.
         accountRepository.saveAndFlush(account);
 
         statusHistoryRepository.save(AccountStatusHistory.record(accountId, previous, account.getStatus(),
-                request.reason(), actor, now, CorrelationIds.current()));
+                reason, actor, now, CorrelationIds.current()));
         outbox.record(AccountEvents.ACCOUNT_AGGREGATE, accountId, AccountEvents.ACCOUNT_STATUS_CHANGED,
-                new AccountEvents.AccountStatusChanged(accountId, account.getAccountNo(), account.getBranchCode(),
-                        previous.name(), account.getStatus().name(), request.reason().trim(), actor));
+                new AccountEvents.AccountStatusChanged(accountId, account.getAccountNo(), account.getCustomerId(), account.getBranchCode(),
+                        previous.name(), account.getStatus().name(), reason.trim(), actor));
         log.info("AUDIT account-status-changed actor={} account={} from={} to={}", actor, accountId, previous,
                 account.getStatus());
         return detail(account);

@@ -87,9 +87,13 @@ public class CustomerServiceImpl implements CustomerService {
         if (customerRepository.existsByNationalIdFingerprint(fingerprint)) {
             throw new DuplicateResourceException("A customer with this national id is already registered");
         }
+        if (customerRepository.existsByEmailIgnoreCase(request.email().trim())) {
+            throw new DuplicateResourceException("A customer with this email is already registered");
+        }
 
         Customer customer = customerRepository.save(Customer.register(customerRepository.nextCustomerSequence(), request.fullName(),
-                request.dateOfBirth(), fingerprint, NationalIdFingerprint.lastCharacters(nationalId), branchCode));
+                request.dateOfBirth(), fingerprint, NationalIdFingerprint.lastCharacters(nationalId), branchCode,
+                request.email(), request.phone()));
 
         UUID actor = CurrentUser.require().userId();
         outbox.record(CustomerEvents.CUSTOMER_AGGREGATE, customer.getId(), CustomerEvents.CUSTOMER_REGISTERED,
@@ -119,6 +123,10 @@ public class CustomerServiceImpl implements CustomerService {
             throw new AccessDeniedException("Changing the risk level requires the " + RISK_CHANGE_PERMISSION + " permission");
         }
         customer.updateProfile(request.fullName(), request.dateOfBirth());
+        if (request.email() != null && customerRepository.existsByEmailIgnoreCaseAndIdNot(request.email().trim(), customerId)) {
+            throw new DuplicateResourceException("A customer with this email is already registered");
+        }
+        customer.updateContact(request.email(), request.phone());
         if (request.riskLevel() != null) {
             customer.changeRiskLevel(request.riskLevel());
         }

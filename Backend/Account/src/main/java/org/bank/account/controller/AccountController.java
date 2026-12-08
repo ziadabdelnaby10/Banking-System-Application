@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.bank.account.config.OpenApiConfig;
 import org.bank.account.repository.AccountSearchCriteria;
 import org.bank.account.service.AccountService;
+import org.bank.account.service.AccountStatusWorkflow;
+import org.bank.account.service.StatusChangeResult;
 import org.bank.common.dto.request.ChangeAccountStatusRequest;
 import org.bank.common.dto.request.OpenAccountRequest;
 import org.bank.common.dto.response.AccountBalanceResponse;
@@ -40,12 +42,23 @@ import java.util.UUID;
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 public class AccountController {
 
+    private static final String APPROVAL_TASK_HEADER = "X-Approval-Task-Id";
     private static final Set<String> SORTABLE = Set.of("accountNo", "createdAt", "openedAt", "status", "branchCode");
     private static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "createdAt");
     private static final Set<String> HISTORY_SORTABLE = Set.of("changedAt");
     private static final Sort HISTORY_DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "changedAt");
 
     private final AccountService accountService;
+    private final AccountStatusWorkflow statusWorkflow;
+
+    /** 200 with the changed account, or 202 with the unchanged account and the approval task id when a checker must decide. */
+    private static ResponseEntity<AccountResponse> respond(StatusChangeResult result) {
+        if (result.pendingApproval()) {
+            return ResponseEntity.accepted().header(APPROVAL_TASK_HEADER, result.approvalTaskId().toString())
+                    .body(result.account());
+        }
+        return ResponseEntity.ok(result.account());
+    }
 
     @PostMapping
     @Operation(summary = "Open an account",
@@ -97,8 +110,8 @@ public class AccountController {
             description = "Permission: ACCOUNT_STATUS_CHANGE. Only ACTIVE accounts can be frozen. A reason is mandatory and recorded "
                     + "in the status history.")
     @PreAuthorize("hasAuthority('ACCOUNT_STATUS_CHANGE')")
-    public AccountResponse freeze(@PathVariable UUID id, @Valid @RequestBody ChangeAccountStatusRequest request) {
-        return accountService.freeze(id, request);
+    public ResponseEntity<AccountResponse> freeze(@PathVariable UUID id, @Valid @RequestBody ChangeAccountStatusRequest request) {
+        return respond(statusWorkflow.freeze(id, request));
     }
 
     @PostMapping("/{id}/unfreeze")
@@ -106,8 +119,8 @@ public class AccountController {
             description = "Permission: ACCOUNT_STATUS_CHANGE. Only FROZEN accounts can be unfrozen. A reason is mandatory and recorded "
                     + "in the status history.")
     @PreAuthorize("hasAuthority('ACCOUNT_STATUS_CHANGE')")
-    public AccountResponse unfreeze(@PathVariable UUID id, @Valid @RequestBody ChangeAccountStatusRequest request) {
-        return accountService.unfreeze(id, request);
+    public ResponseEntity<AccountResponse> unfreeze(@PathVariable UUID id, @Valid @RequestBody ChangeAccountStatusRequest request) {
+        return respond(statusWorkflow.unfreeze(id, request));
     }
 
     @PostMapping("/{id}/close")
@@ -115,7 +128,7 @@ public class AccountController {
             description = "Permission: ACCOUNT_STATUS_CHANGE. The balance must be zero. CLOSED is final. A reason is mandatory and "
                     + "recorded in the status history.")
     @PreAuthorize("hasAuthority('ACCOUNT_STATUS_CHANGE')")
-    public AccountResponse close(@PathVariable UUID id, @Valid @RequestBody ChangeAccountStatusRequest request) {
-        return accountService.close(id, request);
+    public ResponseEntity<AccountResponse> close(@PathVariable UUID id, @Valid @RequestBody ChangeAccountStatusRequest request) {
+        return respond(statusWorkflow.close(id, request));
     }
 }

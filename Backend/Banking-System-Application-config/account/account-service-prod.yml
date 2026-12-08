@@ -64,17 +64,36 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
 logging:
   pattern:
     correlation: "[%X{correlationId:-}] "
   level:
     root: "WARN"
 bank:
+  account:
+    consumer:
+      enabled: ${ACCOUNT_CONSUMER_ENABLED:true}
+      group-id: account-service
+      topic: bank.ledger.v1
+    approval:
+      enabled: ${ACCOUNT_APPROVAL_ENABLED:true}
+    # Refuse to open an account for a customer that is unknown, not ACTIVE, not KYC verified or in another branch.
+    customer-check:
+      enabled: ${ACCOUNT_CUSTOMER_CHECK_ENABLED:true}
+      require-kyc: ${ACCOUNT_CUSTOMER_CHECK_REQUIRE_KYC:true}
+    # No default: supply the secret from a secret store.
+    service-auth:
+      client-secret: ${SVC_ACCOUNT_SECRET}
+  outbox:
+    relay:
+      enabled: ${OUTBOX_RELAY_ENABLED:true}
+      topic: bank.account.v1
   security:
     public-paths:
       - /actuator/health/**
       - /actuator/info
+      - /actuator/prometheus
     # AUDITOR needs a cross-branch view; ADMIN is unrestricted.
     branch-bypass-roles: ADMIN,AUDITOR
     jwt:

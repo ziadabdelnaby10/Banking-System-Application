@@ -17,6 +17,8 @@ public interface CustomerMapper {
     CustomerSummaryResponse toSummary(Customer customer);
 
     @Mapping(target = "nationalId", expression = "java(customer.maskedNationalId())")
+    @Mapping(target = "email", expression = "java(customer.maskedEmail())")
+    @Mapping(target = "phone", expression = "java(customer.maskedPhone())")
     @Mapping(target = "branchName", source = "branchName")
     @Mapping(target = "kycRecords", source = "kycRecords")
     CustomerResponse toResponse(Customer customer, String branchName, List<KycRecordResponse> kycRecords);

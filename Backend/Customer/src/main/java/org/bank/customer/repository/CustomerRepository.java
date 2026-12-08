@@ -11,6 +11,10 @@ public interface CustomerRepository extends JpaRepository<Customer, UUID>, JpaSp
 
     boolean existsByNationalIdFingerprint(String nationalIdFingerprint);
 
+    boolean existsByEmailIgnoreCase(String email);
+
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, UUID id);
+
     /** Gap-tolerant, race-free source of customer numbers (a rolled-back registration just skips a number). */
     @Query(value = "select nextval('customer_no_seq')", nativeQuery = true)
     long nextCustomerSequence();

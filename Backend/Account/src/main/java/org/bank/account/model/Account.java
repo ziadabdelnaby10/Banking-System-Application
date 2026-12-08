@@ -128,17 +128,13 @@ public class Account extends AuditableEntity {
 
     /** ACTIVE -> FROZEN. @return the previous status (for the audit trail) */
     public AccountStatus freeze() {
-        if (status != AccountStatus.ACTIVE) {
-            throw new BusinessRuleException("Only an ACTIVE account can be frozen, this one is " + status);
-        }
+        requireCanFreeze();
         return transitionTo(AccountStatus.FROZEN);
     }
 
     /** FROZEN -> ACTIVE. @return the previous status (for the audit trail) */
     public AccountStatus unfreeze() {
-        if (status != AccountStatus.FROZEN) {
-            throw new BusinessRuleException("Only a FROZEN account can be unfrozen, this one is " + status);
-        }
+        requireCanUnfreeze();
         return transitionTo(AccountStatus.ACTIVE);
     }
 
@@ -148,15 +144,34 @@ public class Account extends AuditableEntity {
      * @return the previous status (for the audit trail)
      */
     public AccountStatus close(OffsetDateTime now) {
+        requireCanClose();
+        AccountStatus previous = transitionTo(AccountStatus.CLOSED);
+        this.closedAt = now;
+        return previous;
+    }
+
+    /** Throws when {@link #freeze()} would; changes nothing. Lets a request be refused before it is sent for approval. */
+    public void requireCanFreeze() {
+        if (status != AccountStatus.ACTIVE) {
+            throw new BusinessRuleException("Only an ACTIVE account can be frozen, this one is " + status);
+        }
+    }
+
+    /** Throws when {@link #unfreeze()} would; changes nothing. */
+    public void requireCanUnfreeze() {
+        if (status != AccountStatus.FROZEN) {
+            throw new BusinessRuleException("Only a FROZEN account can be unfrozen, this one is " + status);
+        }
+    }
+
+    /** Throws when {@link #close(OffsetDateTime)} would; changes nothing. */
+    public void requireCanClose() {
         if (!status.canTransitionTo(AccountStatus.CLOSED)) {
             throw new BusinessRuleException("A " + status + " account cannot be closed");
         }
         if (ledgerBalance.signum() != 0 || availableBalance.signum() != 0) {
             throw new BusinessRuleException("An account with a non-zero balance cannot be closed");
         }
-        AccountStatus previous = transitionTo(AccountStatus.CLOSED);
-        this.closedAt = now;
-        return previous;
     }
 
     /** Rounds nothing: amounts with more than two decimals are rejected rather than silently altered. */

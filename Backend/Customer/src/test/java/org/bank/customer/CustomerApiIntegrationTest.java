@@ -337,6 +337,48 @@ class CustomerApiIntegrationTest {
         }
 
         @Test
+        void emailIsRequiredUniqueAndMaskedInResponses() throws Exception {
+            String email = "Jane." + tag() + "@Bank.Test";
+            String noEmail = "{\"fullName\":\"No Email\",\"nationalId\":\"" + uniqueNationalId() + "\",\"branchCode\":\"BR001\"}";
+            send(post("/api/v1/customers"), TestUser.teller("BR001"), noEmail)
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.violations").isNotEmpty());
+            send(post("/api/v1/customers"), TestUser.teller("BR001"), registerJson(tag(), uniqueNationalId(), "BR001", "not-an-email"))
+                    .andExpect(status().isUnprocessableEntity());
+
+            String body = send(post("/api/v1/customers"), TestUser.teller("BR001"), registerJson(tag(), uniqueNationalId(), "BR001", email))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.email").value("j***@bank.test"))
+                    .andExpect(jsonPath("$.phone").value("****4567"))
+                    .andExpect(content().string(not(containsString("Jane."))))
+                    .andReturn().getResponse().getContentAsString();
+
+            send(post("/api/v1/customers"), TestUser.admin(), registerJson(tag(), uniqueNationalId(), "BR002", email.toLowerCase()))
+                    .andExpect(status().isConflict());
+
+            String id = JsonPath.read(body, "$.id");
+            String other = registerCustomer(TestUser.teller("BR001"), "BR001", tag());
+            send(patch("/api/v1/customers/" + other), TestUser.teller("BR001"), "{\"email\":\"" + email + "\"}")
+                    .andExpect(status().isConflict());
+            send(patch("/api/v1/customers/" + id), TestUser.teller("BR001"), "{\"email\":\"changed" + tag() + "@bank.test\"}")
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.email").value("c***@bank.test"));
+            assertThat(jdbc.queryForObject("select email from customers where id = ?", String.class, UUID.fromString(id)))
+                    .startsWith("changed").isLowerCase();
+        }
+
+        @Test
+        void registrationEventsNeverCarryContactDetails() throws Exception {
+            String email = "leak" + tag() + "@bank.test";
+            String body = send(post("/api/v1/customers"), TestUser.admin(), registerJson(tag(), uniqueNationalId(), "BR001", email))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+            String payload = jdbc.queryForObject(
+                    "select payload::text from outbox_events where aggregate_id = ? and event_type = 'customer.registered'",
+                    String.class, UUID.fromString(JsonPath.read(body, "$.id")));
+            assertThat(payload).doesNotContain(email).doesNotContain("201001234567");
+        }
+
+        @Test
         void listingRejectsUnknownSortFieldsAndCapsThePageSize() throws Exception {
             send(get("/api/v1/customers?sort=nationalIdFingerprint"), TestUser.admin())
                     .andExpect(status().isBadRequest());
@@ -509,8 +551,12 @@ class CustomerApiIntegrationTest {
     }
 
     private static String registerJson(String fullName, String nationalId, String branchCode) {
+        return registerJson(fullName, nationalId, branchCode, "c" + tag() + "@bank.test");
+    }
+
+    private static String registerJson(String fullName, String nationalId, String branchCode, String email) {
         return "{\"fullName\":\"" + fullName + "\",\"dateOfBirth\":\"1990-05-17\",\"nationalId\":\"" + nationalId
-                + "\",\"branchCode\":\"" + branchCode + "\"}";
+                + "\",\"branchCode\":\"" + branchCode + "\",\"email\":\"" + email + "\",\"phone\":\"+201001234567\"}";
     }
 
     private static String reviewUrl(String customerId, String recordId) {

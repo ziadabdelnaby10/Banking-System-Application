@@ -1,0 +1,11 @@
+**/target
+**/.git
+**/.idea
+**/.vscode
+**/*.iml
+**/HELP.md
+**/.env
+docs
+infra
+Banking-System-Application-config
+docker-compose*.yml

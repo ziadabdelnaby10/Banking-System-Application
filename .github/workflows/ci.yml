@@ -26,13 +26,18 @@ jobs:
         module:
           - CommonsDTO
           - CommonSecurity
+          - CommonsMessaging
           - Config
           - Discovery
           - Gateway
           - Identity
-          #- Customer
+          - Customer
           - Account
           - Ledger
+          - Transaction
+          - Approval
+          - Audit
+          - Notification
 
     services:
       postgres:
@@ -82,15 +87,29 @@ jobs:
       # Shared libraries are internal artifacts (not on Maven Central), so they must be
       # installed into the runner's local repository before dependent modules resolve them.
       - name: Install CommonsDTO (shared library)
-        if: contains(fromJSON('["CommonSecurity","Gateway","Identity","Customer","Account","Ledger"]'), matrix.module)
+        if: contains(fromJSON('["CommonSecurity","Gateway","Identity","Customer","Account","Ledger","Transaction","Approval","Audit","Notification"]'), matrix.module)
         working-directory: Backend/CommonsDTO
         run: |
           chmod +x ./mvnw
           ./mvnw -B -ntp -DskipTests install
 
+      - name: Install CommonsBom (shared library versions)
+        if: contains(fromJSON('["Gateway","Identity","Customer","Account","Ledger","Transaction","Approval","Audit","Notification"]'), matrix.module)
+        working-directory: Backend/CommonsDTO
+        run: |
+          chmod +x ./mvnw
+          ./mvnw -B -ntp -f ../CommonsBom/pom.xml install
+
       - name: Install CommonSecurity (shared library)
-        if: contains(fromJSON('["Gateway","Identity","Customer","Account","Ledger"]'), matrix.module)
+        if: contains(fromJSON('["Gateway","Identity","Customer","Account","Ledger","Transaction","Approval","Audit","Notification"]'), matrix.module)
         working-directory: Backend/CommonSecurity
+        run: |
+          chmod +x ./mvnw
+          ./mvnw -B -ntp -DskipTests install
+
+      - name: Install CommonsMessaging (shared library)
+        if: contains(fromJSON('["Customer","Account","Ledger","Transaction","Approval","Audit","Notification"]'), matrix.module)
+        working-directory: Backend/CommonsMessaging
         run: |
           chmod +x ./mvnw
           ./mvnw -B -ntp -DskipTests install
@@ -107,4 +126,27 @@ jobs:
 
       - name: Validate docker compose file
         working-directory: Backend
-        run: docker compose config >/dev/null
+        run: docker compose --profile apps config >/dev/null
+
+  docker-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # One representative module proves the shared Dockerfile still builds (CD builds all of them).
+      - name: Build Account image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./Backend
+          file: ./Backend/Dockerfile
+          build-args: |
+            MODULE=Account
+            PORT=9003
+          push: false
+          cache-from: type=gha,scope=ci-account
+          cache-to: type=gha,mode=max,scope=ci-account

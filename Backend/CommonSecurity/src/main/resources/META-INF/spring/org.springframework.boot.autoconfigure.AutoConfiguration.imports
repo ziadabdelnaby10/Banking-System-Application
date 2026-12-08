@@ -3,3 +3,4 @@
 # Each one switches itself on only for its own kind of application.
 org.bank.common.security.config.BankSecurityAutoConfiguration
 org.bank.common.security.config.BankReactiveSecurityAutoConfiguration
+org.bank.common.security.idempotency.IdempotencyAutoConfiguration

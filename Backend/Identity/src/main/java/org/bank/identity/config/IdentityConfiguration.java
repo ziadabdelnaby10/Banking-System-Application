@@ -11,7 +11,7 @@ import java.time.Clock;
 
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-@EnableConfigurationProperties(IdentityProperties.class)
+@EnableConfigurationProperties({IdentityProperties.class, ServiceClientsProperties.class})
 public class IdentityConfiguration {
 
     /** Single time source (UTC) so lockout/expiry logic is deterministic in tests. */

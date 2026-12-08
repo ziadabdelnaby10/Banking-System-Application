@@ -97,7 +97,8 @@ class AccountServiceImplTest {
     @BeforeEach
     void setUp() {
         service = new AccountServiceImpl(accounts, histories, mapper, lookup, products, branchAccess, outbox,
-                Clock.fixed(INSTANT, ZoneOffset.UTC));
+                Clock.fixed(INSTANT, ZoneOffset.UTC), new org.springframework.beans.factory.support.StaticListableBeanFactory()
+                        .getBeanProvider(org.bank.account.service.CustomerEligibility.class));
         AuthenticatedUser user = new AuthenticatedUser(ACTOR, "manager1", "BR001", Set.of("MANAGER"),
                 Set.of("ACCOUNT_VIEW", "ACCOUNT_CREATE", "ACCOUNT_STATUS_CHANGE"), true, "sid");
         SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken(user, null));
